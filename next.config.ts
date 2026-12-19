@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
+// Cache Components stays off: pages read the CMS (which checks draft mode) and live vote counts on each request.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

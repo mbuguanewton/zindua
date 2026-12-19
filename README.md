@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# zindua: what Kenya is building
 
-## Getting Started
+A minimal, hand-picked catalog of apps and products made by developers in Kenya. Visitors browse a
+Dribbble-style grid (or an Arc-alternatives-style list), filter by category, M-Pesa and open source,
+upvote anonymously, and submit their own products for review.
 
-First, run the development server:
+- **Next.js 16** (App Router) + **Tailwind v4**, Geist type, light/dark.
+- **Content:** [`@n3wtou/mnml-cms`](https://mnml-cms.vercel.app), defined in `mnml.config.ts` (products, makers,
+  site copy). The editor is at `/admin`.
+- **Database:** one Postgres: the CMS `entries` table, plus `votes` and `submissions` (`src/db/schema.ts`).
+  Neon over HTTP in production, any Postgres locally.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Run it locally
+
+```sh
+cp .env.example .env.local   # set DATABASE_URL, ADMIN_PASSWORD, ADMIN_SESSION_SECRET, VOTE_SALT
+npm install
+npm run db:push              # create the tables
+npm run db:seed              # ~24 well-known Kenyan products (safe to re-run)
+npm run dev                  # http://localhost:3000, editor at /admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where the data comes from
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Step | Command | What it does |
+| --- | --- | --- |
+| Seed | `npm run db:seed` | Adds a starter list (`scripts/seed.ts`), pulling logo, cover and description from each product's own homepage. Sites that don't respond are saved as drafts. |
+| Discover | `npm run discover` | Finds candidates on TechCabal + TechMoran RSS, Hacker News "Show HN", Y Combinator and GitHub (devs located in Kenya, M-Pesa/Kenya repos) and saves them as **draft products** (Found via: discover). Anything already in Products is skipped, rejected drafts included. Set `GITHUB_TOKEN` for a fuller run. |
+| Submissions | `/submit` | Public form → a **draft** product in the admin. Rate-limited, honeypot, duplicate-site check. |
+| Enrich | `npm run enrich [slug]` | Fills missing logos, covers and descriptions from each product's website (drafts too, skipping rejected ones). Never overwrites edits. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Publishing is always a person's call: nothing from discover or submit goes live until it's published in the admin.
+To review a discovered draft, give it a category (and a website if it has none), then **publish** it to list it, or
+tick **Internal → Rejected** to keep it out. Don't delete rejected drafts: they're what stops discover from
+suggesting them again.
 
-## Learn More
+## Agents (MCP)
 
-To learn more about Next.js, take a look at the following resources:
+The CMS serves an MCP server at `/api/mnml/mcp`. Create a token under **Agent access** in `/admin` (pick its
+scopes; `read` + `draft` keeps publishing in human hands), then connect, e.g. Claude Code:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sh
+claude mcp add --transport http mnml http://localhost:3000/api/mnml/mcp --header "Authorization: Bearer <token>"
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Votes
 
-## Deploy on Vercel
+Anonymous, one per browser (an httpOnly cookie id), stored as salted hashes together with a hashed IP for
+rate limiting (60 votes per hour per network). No accounts.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm test` (Vite+), `npm run lint`, `npm run db:push`, `npm run db:seed`, `npm run discover`, `npm run enrich`.
