@@ -1,26 +1,140 @@
 @import "tailwindcss";
+@import "@n3wtou/mnml-cms/styles.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* Warm paper neutrals, one Kenyan-green accent. Everything else is greyscale. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fafaf7;
+  --foreground: #17171a;
+  --card: #ffffff;
+  --muted: #f2f2ee;
+  --muted-foreground: #66666e;
+  --faint: #9a9aa1;
+  --accent: #eaeae4;
+  --border: #e7e6e0;
+  --input: #d8d7d0;
+  --brand: #0b7a4b;
+  --brand-soft: #e3f3ea;
+  --vote: #e5484d;
+  --ring: #0b7a4b;
+  --grain-opacity: 0.05;
+}
+
+.dark {
+  /* Soft charcoal instead of near-black — easier on the eyes, more paper-like. */
+  --background: #1e1e21;
+  --foreground: #ededef;
+  --card: #26262a;
+  --muted: #2b2b30;
+  --muted-foreground: #a6a6af;
+  --faint: #78787f;
+  --accent: #37373d;
+  --border: #38383e;
+  --input: #4a4a52;
+  --brand: #3ccf86;
+  --brand-soft: #173627;
+  --vote: #ff6369;
+  --ring: #3ccf86;
+  --grain-opacity: 0.08;
 }
 
 @theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-vote: var(--vote);
+  --color-ring: var(--ring);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  /* Soft film grain over the page surface in both themes. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 180px 180px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::before {
+      display: none;
+    }
+  }
+  /* A thin Kenyan flag stripe across the top of the site (not the admin). */
+  .site::before {
+    content: "";
+    display: block;
+    height: 3px;
+    background: linear-gradient(90deg, #17171a 0 33.4%, #bb1a1a 33.4% 66.6%, #0b7a4b 66.6%);
+  }
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--foreground);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@utility animate-pulse-ring {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pulse-ring 2s infinite;
+  }
+}
+
+@keyframes vote-pop {
+  40% {
+    transform: scale(1.25);
+  }
+}
+@utility animate-vote {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: vote-pop 0.3s ease-out;
+  }
 }
